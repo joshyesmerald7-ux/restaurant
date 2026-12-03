@@ -148,7 +148,12 @@ def admin_list(module):
 def admin_save(module):
  d=body()
  try:
-  if module=='categorias': category(str(d['nombre']).strip())
+  if module=='usuarios':
+   n=str(d.get('name','')).strip(); e=str(d.get('email','')).strip().lower(); p=str(d.get('password','')); r=d.get('role')
+   if not n or len(n)>120 or '@' not in e or len(e)>150 or not 12<=len(p)<=128 or r not in ('admin','empleado','cliente'): return fail('Datos inválidos: contraseña de 12 a 128 caracteres y rol válido')
+   if Usuario.query.filter_by(email=e).first(): return jsonify(error='Correo ya registrado'),409
+   db.session.add(Usuario(name=n,email=e,password=generate_password_hash(p),rol=role(r)))
+  elif module=='categorias': category(str(d['nombre']).strip())
   elif module=='mesas':
    i=int(d['id']);cap=int(d['capacidad']);assert i>0 and 1<=cap<=100; x=db.session.get(Mesa,i) or Mesa(id=i);x.capacidad=cap;x.activa=d.get('activa') in (True,'true');db.session.add(x)
   elif module=='inventario':
