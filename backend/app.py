@@ -1,4 +1,8 @@
 import os,secrets,json
+import cloudinary
+import cloudinary.uploader
+from io import BytesIO
+from PIL import Image, UnidentifiedImageError
 from datetime import datetime, timedelta
 from functools import wraps
 from decimal import Decimal
@@ -78,6 +82,27 @@ def me(): return jsonify(name=g.user.name,role=g.user.role)
 @auth()
 def logout():
  g.user.token=None; db.session.commit(); return jsonify(ok=True)
+@app.post('/api/admin/upload-image')
+@auth(True)
+def upload_image():
+ f=request.files.get('image')
+ if not f: return fail('Selecciona una fotografía')
+ raw=f.stream.read(5*1024*1024+1)
+ if not raw or len(raw)>5*1024*1024: return fail('La imagen debe pesar máximo 5 MB')
+ try:
+  with Image.open(BytesIO(raw)) as im:
+   if im.format not in ('JPEG','PNG','WEBP') or im.width*im.height>20000000: return fail('Formato o dimensiones no permitidos')
+   im.verify()
+ except (OSError,ValueError,Image.DecompressionBombError): return fail('Imagen inválida')
+ keys=[os.getenv('CLOUDINARY_'+k) for k in ('CLOUD_NAME','API_KEY','API_SECRET')]
+ if not all(keys): return jsonify(error='Cloudinary no está configurado en Render'),503
+ try:
+  cloudinary.config(cloud_name=keys[0],api_key=keys[1],api_secret=keys[2],secure=True)
+  result=cloudinary.uploader.upload(BytesIO(raw),resource_type='image',folder='celeststar/platos',public_id=secrets.token_hex(16),overwrite=False,timeout=60)
+  return jsonify(url=result['secure_url']),201
+ except Exception:
+  app.logger.warning('Error al subir imagen a Cloudinary')
+  return jsonify(error='No se pudo subir la fotografía. Intenta nuevamente.'),502
 @app.get('/api/menu')
 def menu(): return jsonify([p.out() for p in Plato.query.filter_by(available=True).all()])
 @app.get('/api/menu-admin')
