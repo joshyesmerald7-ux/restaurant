@@ -6,7 +6,10 @@ from werkzeug.security import generate_password_hash, check_password_hash
 from functools import wraps
 from datetime import datetime, timezone
 app=Flask(__name__)
-url=os.getenv('DATABASE_URL','sqlite:///celeststar.db').replace('postgres://','postgresql://',1)
+url = os.getenv('DATABASE_URL', 'sqlite:///celeststar.db')
+
+if url.startswith('mysql://'):
+    url = url.replace('mysql://', 'mysql+pymysql://', 1)
 app.config.update(SQLALCHEMY_DATABASE_URI=url,SQLALCHEMY_TRACK_MODIFICATIONS=False)
 CORS(app); db=SQLAlchemy(app)
 class User(db.Model):
