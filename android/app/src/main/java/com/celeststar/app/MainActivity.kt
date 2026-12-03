@@ -36,7 +36,7 @@ class MainActivity : Activity() {
             insets
         }
         // Cambiar por la URL HTTPS de Vercel después del despliegue.
-        web.loadUrl("http://10.0.2.2:8080/")
+        web.loadUrl("https://restaurant-frontend-pi-one.vercel.app/?admin=1")
     }
     @Deprecated("Deprecated in Android")
     override fun onBackPressed() { if (web.canGoBack()) web.goBack() else super.onBackPressed() }

@@ -1,41 +1,25 @@
-# CELESTSTAR RESTAURANTE
-Proyecto académico nuevo basado en los prototipos entregados. Interfaz oscura coral, panel administrativo y cliente web responsive, Android Kotlin con WebView que comparte la interfaz web (no Compose nativo). API Flask y PostgreSQL en producción, SQLite local. Los platos iniciales son ejemplos; las imágenes se pueden agregar mediante URL HTTPS.
+# CelestStar Restaurante — actualización profesional
 
-## Carpetas
-- backend: API, modelos, autenticación, pruebas, configuración Railway.
-- frontend: panel y cliente web, configuración Vercel.
-- android: proyecto Android Studio, JDK 17, SDK 35, AGP 8.7.3, Gradle 8.9.
-- .github: validación automática; render.yaml: configuración Render.
+Proyecto para GitHub + Render (Flask) + Railway (MySQL) + Vercel (HTML/CSS/JS) + Android Studio (WebView HTTPS).
 
-## Ejecutar en Windows (PowerShell)
-Abrir terminal en backend:
-```
-py -m venv .venv
-.\.venv\Scripts\python -m pip install -r requirements.txt
-$env:ADMIN_EMAIL='admin@celeststar.pe'
-$env:ADMIN_PASSWORD='CelestStar2026!'
-.\.venv\Scripts\python app.py
-```
-En otra terminal, desde frontend: `py -m http.server 8080 --bind 0.0.0.0`.
-Abrir http://localhost:8080. Entrar a Perfil para iniciar sesión. Administrador: admin@celeststar.pe / CelestStar2026! (solo demostración local). Cliente: crear cuenta en Perfil. Para probar pedidos, entrar como cliente, enviar pedido y después iniciar sesión como admin para cambiar su estado a Entregado. Ventas se calculan de pedidos entregados, no de pagos reales. Reservas de ejemplo: mesas 1 a 10, máximo 6 personas, fecha y hora local; se comprueba coincidencia exacta de horario, no duración ni concurrencia.
+## Actualizar sin perder datos
+1. Haz una copia de seguridad de MySQL en Railway (Backups) y de tu carpeta local. Detén temporalmente el uso del restaurante durante la actualización. No borres las tablas antiguas `user` y `record`.
+2. En Render > Environment conserva DATABASE_URL (URL pública real de Railway). Agrega ADMIN_EMAIL = admin@celeststar.pe y ADMIN_PASSWORD = una contraseña privada de al menos 12 caracteres. Si ya existía ese administrador y necesitas cambiar su contraseña, añade temporalmente RESET_ADMIN_PASSWORD = 1. Guarda. Después del despliegue nuevo elimina RESET_ADMIN_PASSWORD y vuelve a desplegar. No publiques credenciales.
+3. Copia el contenido de esta carpeta CelestStar encima de tu carpeta local existente, conservando .git. No crees otro repositorio. Ejecuta `git status`, `git add .`, `git commit -m "Panel administrativo y MySQL normalizado"`, `git push origin main`.
+4. Render debe desplegar la rama main, raíz backend, build `pip install -r requirements.txt`, start `gunicorn --bind 0.0.0.0:$PORT app:app`. No crees otro servicio. Espera a Live. Si falla, revisa Logs antes de continuar. La migración se ejecuta al iniciar con un único worker (configuración predeterminada); no ejecutes varias instancias durante la migración.
+5. En Railway verifica las tablas usuarios, roles, categorias, platos, mesas, pedidos, detalle_pedidos, reservas, pagos, inventario y migraciones. La migración legacy-v1 copia usuarios (hashes, no tokens), platos, pedidos y reservas de las tablas antiguas, conservando sus IDs. Los detalles históricos no tenían ID de plato: se conserva nombre, cantidad y precio. Las tablas antiguas quedan intactas. No migra datos de una instancia SQLite anterior. Si ya existían tablas nuevas con datos incompatibles, detente y revisa los logs; no borres nada.
+6. Vercel: raíz frontend, preset Other, sin build ni variables de base de datos. Espera a Ready. Si Vercel se adelanta a Render, espera al backend nuevo antes de iniciar sesión.
+7. Cliente: https://restaurant-frontend-pi-one.vercel.app/ . Administrador: https://restaurant-frontend-pi-one.vercel.app/?admin=1 . Inicia sesión con el correo y contraseña que configuraste. Si el correo ya pertenece a un cliente, el sistema no lo eleva automáticamente a administrador; usa otro correo. El backend verifica el rol en cada ruta administrativa. Las sesiones duran 8 horas y un nuevo login invalida el token anterior.
+8. Android Studio: Open > CelestStar/android, sincroniza Gradle con JDK 17 y SDK 35, ejecuta en emulador o teléfono. Es una aplicación WebView que abre el panel administrativo publicado, no una interfaz nativa independiente. Necesita Internet. Si Android Studio solicita Gradle, usa una versión compatible con el plugin del proyecto.
 
-## GitHub
-Crear repositorio vacío, abrir terminal en la raíz:
-```
-git init
-git add .
-git commit -m "CelestStar Restaurante"
-git branch -M main
-git remote add origin https://github.com/TU_USUARIO/TU_REPOSITORIO.git
-git push -u origin main
-```
-## Railway
-Crear proyecto, agregar PostgreSQL. Para backend en Railway agregar servicio desde GitHub, Root Directory /backend, variable DATABASE_URL referenciando Postgres.DATABASE_URL, ADMIN_EMAIL y ADMIN_PASSWORD (contraseña nueva fuerte). Si Railway no detecta railway.json, indicar /backend/railway.json o configurar el start command manualmente: gunicorn --bind 0.0.0.0:$PORT app:app. Generar dominio público. Para usar Render con PostgreSQL de Railway, copiar la URL pública de conexión (no la privada interna); puede generar costos de tráfico. No publicar credenciales en GitHub.
-## Render
-Crear Web Service desde GitHub, Root Directory backend, runtime Python, build `pip install -r requirements.txt`, start `gunicorn --bind 0.0.0.0:$PORT app:app`. Variables DATABASE_URL (URL pública PostgreSQL), ADMIN_EMAIL y ADMIN_PASSWORD. Copiar URL HTTPS y comprobar que / devuelve status ok. Render y Railway son alternativas para la API; usar una API principal y una sola base de datos. No iniciar ambos simultáneamente durante la primera creación de tablas.
-## Vercel
-Importar repositorio GitHub, Root Directory frontend, preset Other, sin build command. Antes de desplegar editar frontend/config.js: `window.API_BASE = 'https://TU-API.onrender.com/api';` (o dominio Railway). Commit y push. Abrir URL Vercel. No usar localhost en producción.
-## Android Studio
-Abrir carpeta android (no la raíz). Instalar SDK 35 y JDK 17, usar Gradle 8.9. Este ZIP no incluye binario gradle-wrapper.jar: si Android Studio solicita wrapper, instalar Gradle 8.9 y ejecutar `gradle wrapper --gradle-version 8.9` en android. Sincronizar y ejecutar emulador. En local iniciar backend y frontend como arriba. En producción editar MainActivity.kt, reemplazar http://10.0.2.2:8080/ por URL HTTPS de Vercel. Cambiar usesCleartextTraffic a false para producción. Build > Generate Signed App Bundle / APK para publicar. Android Studio compila la app; GitHub/Render/Vercel/Railway no sustituyen la instalación APK.
-## Alcance y seguridad
-Proyecto de demostración: no pagos electrónicos, no subida binaria de fotos, no notificaciones push. Autenticación por token de sesión, contraseña con hash, permisos verificados por API. Para producción añadir expiración de tokens, limitación de intentos, CORS restringido, migraciones, control transaccional de reservas y copias de seguridad. Cambiar contraseña inicial antes de publicar; si ya se creó el administrador, modificar la variable no cambia su contraseña existente. El panel se actualiza mediante botón Actualizar (no WebSocket). No se ha desplegado ni compilado APK en este entorno. Ejecutar pruebas con `python -m unittest discover -s backend` desde raíz con dependencias instaladas.
+## Pruebas
+- GET https://celeststar-backend.onrender.com/ debe devolver database=mysql.
+- GET /api/menu debe listar platos. Crea un cliente de prueba, realiza un pedido y confirma que aparece en pedidos y detalle_pedidos.
+- Inicia sesión como administrador, cambia el estado de un pedido, registra un pago manual, añade un insumo, configura una mesa. Comprueba los datos en Railway.
+- Comprueba que un cliente no puede acceder al panel ni a las rutas administrativas.
+- El inventario es manual, no descuenta recetas automáticamente. Los pagos son registros administrativos, no cobran dinero. Los usuarios se consultan; no se implementa edición de roles desde el panel. Eliminar plato lo oculta para preservar historial. Las reservas validan coincidencia exacta de fecha/hora, no intervalos de duración.
+- Los gráficos representan pedidos entregados, no necesariamente pagos cobrados.
+
+## Desarrollo local
+Python: `cd backend`, `pip install -r requirements.txt`, configura ADMIN_PASSWORD en el entorno, `python app.py`. Para usar el frontend local cambia config.js temporalmente a http://localhost:8000/api y sirve frontend con `python -m http.server 8080`. No subas ese cambio a producción.
+Pruebas: `python -m unittest discover -s backend` desde la raíz. GitHub Actions ejecuta pruebas y comprobación JS. No se ha ejecutado una migración real en tu cuenta ni compilado Android en el entorno de preparación.

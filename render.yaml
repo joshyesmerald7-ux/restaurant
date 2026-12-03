@@ -1,6 +1,6 @@
 services:
   - type: web
-    name: celeststar-api
+    name: celeststar-backend
     runtime: python
     rootDir: backend
     buildCommand: pip install -r requirements.txt
