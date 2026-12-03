@@ -1,1 +1,11 @@
-{"framework":null,"cleanUrls":true}
+{
+  "framework": null,
+  "cleanUrls": false,
+  "redirects": [
+    {
+      "source": "/",
+      "destination": "/index.html?admin=1",
+      "permanent": false
+    }
+  ]
+}
